@@ -120,7 +120,7 @@ footer pre{margin:8px 0 16px}
 
 <div class="tools"><div class="wrap">
 <div class="chips" id="chips" role="toolbar" aria-label="Kategori filtresi"></div>
-<input type="search" id="q" placeholder="Ara: async, struct, LINQ, lock…" aria-label="Görevlerde ara">
+<input type="search" id="q" name="gorev-ara" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Ara: async, struct, LINQ, lock…" aria-label="Görevlerde ara">
 <label class="toggle"><input type="checkbox" id="hideDone"> Tamamlananları gizle</label>
 </div></div>
 
@@ -168,11 +168,11 @@ footer pre{margin:8px 0 16px}
 <footer class="band"><div class="wrap">
 <h2>Nasıl çalışılır</h2>
 <ol>
-<li>Bir kez kur: <code>dotnet new console -n Pratik</code>, sonra her görevi <code>Program.cs</code> içine yazıp <code>dotnet run</code> ile çalıştır.</li>
-<li>Önce konu anlatımını oku, sonra görevi çözüme bakmadan yaz. Takılırsan önce ipucunu aç.</li>
-<li>"Çıktıda görmen gereken" maddeleri kendi ekranında doğrula. Tutmuyorsa nedenini bul.</li>
-<li>"Mülakatta" kutusundaki cümleyi kendi kelimelerinle sesli söyle.</li>
-<li>Ertesi gün aynı görevi sıfırdan yaz. İkinci seferde takılmazsan işaretle.</li>
+<li>Konu anlatımını oku, sonra görevi çözüme bakmadan yaz. Takılırsan önce ipucunu aç.</li>
+<li>Kodunu kartın içindeki editörde <code>Run()</code> metodunun içine yaz ve <b>Commit et</b>. Dosya repoda <code>solutions/</code> altına gider.</li>
+<li>Bilgisayarda VS Code'da repo klasörünü aç, terminalde <code>git pull</code> yap, sonra kartın üstündeki komutu çalıştır: <code>dotnet run --project solutions -- 1</code></li>
+<li>"Çıktıda görmen gereken" maddeleri kendi ekranında doğrula. Tutmuyorsa nedenini bul. Sonra çözümle karşılaştır.</li>
+<li>"Mülakatta" kutusundaki cümleyi kendi kelimelerinle sesli söyle. Ertesi gün aynı görevi sıfırdan yaz.</li>
 </ol>
 <h2 style="margin-top:28px">Repo yapısı</h2>
 <p>Tek repo: Cloudflare sadece <code>public/</code> klasörünü yayınlar, çözümlerin <code>solutions/</code> altında tek bir konsol projesi olarak derlenir.</p>
@@ -2671,6 +2671,18 @@ async function ghCommit(i,el){
     const sol=el.querySelector("details.sol");sol.open=true;sol.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   }catch(err){st.textContent=ghError(err)}
 }
+async function ghCreate(i,el){
+  const st=el.querySelector(".st");
+  if(!ghReady()){st.textContent="Önce GitHub ayarlarını doldur.";openPanel();return}
+  st.textContent="Dosya oluşturuluyor…";
+  try{
+    const p=`/contents/${encPath(pathFor(i))}`,branch=gh.branch||"main";
+    const cur=await ghFetch(`${p}?ref=${encodeURIComponent(branch)}`,{allow404:true});
+    if(cur.status===200){st.textContent=`Dosya zaten var: ${pathFor(i)}. VS Code'da git pull yapıp aç.`;return}
+    await ghFetch(p,{method:"PUT",body:JSON.stringify({message:`${String(i+1).padStart(2,"0")}: ${X[i].t} (şablon)`,content:b64(skel(i)),branch})});
+    st.textContent=`Dosya oluşturuldu: ${pathFor(i)}. VS Code'da git pull yap, dosyayı aç ve Run() içine yaz.`;
+  }catch(err){st.textContent=ghError(err)}
+}
 async function ghLoad(i,el){
   const st=el.querySelector(".st");
   if(!ghReady()){st.textContent="Önce GitHub ayarlarını doldur.";openPanel();return}
@@ -2697,7 +2709,7 @@ const card=(x,i)=>`<article class="card${done.has(i)?" done":""}" id="g${i}">
 <details><summary>İpucu</summary><p style="margin:6px 0 0"><code>${esc(x.h)}</code></p></details>
 <div class="mine"><div class="lbl">Senin çözümün</div>
 <textarea class="ed" data-ed="${i}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Görev ${i+1} için çözümün" placeholder="Kodunu buraya yaz.">${esc(drafts[i]!=null?drafts[i]:skel(i))}</textarea>
-<div class="mine-actions"><button class="btn2 gh-commit" data-g="${i}">Commit et ve çözümü aç</button><button class="btn2 gh-load" data-g="${i}">GitHub'dan yükle</button><span class="st" aria-live="polite">${committed.has(i)?"Daha önce commit edildi":""}</span></div>
+<div class="mine-actions"><button class="btn2 gh-commit" data-g="${i}">Commit et ve çözümü aç</button><button class="btn2 gh-load" data-g="${i}">GitHub'dan yükle</button><button class="btn2 gh-create" data-g="${i}">VS Code'da yazacağım: dosyayı oluştur</button><span class="st" aria-live="polite">${committed.has(i)?"Daha önce commit edildi":""}</span></div>
 <div class="path">${esc(pathFor(i))}</div></div>
 <details class="sol"><summary>Çözüm (önce kendin yaz)</summary><div class="codebox"><button class="copy" data-c="${i}">Kopyala</button><pre><code>${esc(x.s)}</code></pre></div></details>
 </article>`;
@@ -2712,7 +2724,7 @@ function render(){
     const total=X.filter(x=>x.c===ci).length,dn=X.filter((x,i)=>x.c===ci&&done.has(i)).length;
     html+=`<h2 class="cat">${name}<small>${dn} / ${total}</small></h2>`+items.map(([x,i])=>card(x,i)).join("");
   });
-  $("list").innerHTML=html||`<p class="empty">Bu filtreyle görev yok.</p>`;
+  $("list").innerHTML=html||`<p class="empty">Bu filtreyle görev yok. Arama kutusunda bir şey yazılı olabilir: <button class="btn2" id="clearQ">Aramayı temizle</button></p>`;
   const n=done.size;
   $("countTxt").textContent=`${n} / ${X.length} tamamlandı`;
   $("barFill").style.width=(n/X.length*100)+"%";
@@ -2721,7 +2733,9 @@ function render(){
 $("chips").innerHTML=[`<button class="chip" data-c="-1" aria-pressed="true">Tümü (${X.length})</button>`].concat(CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false">${c}</button>`)).join("");
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=+b.dataset.c;
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));render();});
+$("q").value="";
 $("q").addEventListener("input",e=>{query=e.target.value;render();});
+setTimeout(()=>{if($("q").value&&$("q").value.includes("@")){$("q").value="";query="";render();}},800);
 $("hideDone").addEventListener("change",e=>{hideDone=e.target.checked;render();});
 
 document.addEventListener("change",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined)return;
@@ -2774,10 +2788,11 @@ $("ghSave").addEventListener("click",async()=>{
 $("ghPanel").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input")){e.preventDefault();$("ghSave").click();}});
 $("ghForget").addEventListener("click",()=>{gh.token="";saveJSON("csharp-pratik-gh",gh);$("ghToken").value="";$("ghStatus").textContent="Token bu tarayıcıdan silindi.";});
 document.addEventListener("click",e=>{
-  const b=e.target.closest(".gh-commit,.gh-load");if(!b)return;
+  const b=e.target.closest(".gh-commit,.gh-load,.gh-create");if(!b)return;
   const i=+b.dataset.g,el=b.closest(".card");
-  b.classList.contains("gh-commit")?ghCommit(i,el):ghLoad(i,el);
+  b.classList.contains("gh-commit")?ghCommit(i,el):b.classList.contains("gh-create")?ghCreate(i,el):ghLoad(i,el);
 });
+document.addEventListener("click",e=>{if(e.target.id==="clearQ"){$("q").value="";query="";cat=-1;document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.c==="-1"));render();}});
 document.addEventListener("input",e=>{
   const t=e.target;if(!t.matches("textarea.ed"))return;
   const i=+t.dataset.ed;drafts[i]=t.value;saveDrafts();
