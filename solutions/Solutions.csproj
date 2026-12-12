@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- dotnet --version ile SDK'nı kontrol et; 8 ise net8.0 yaz ve paket sürümlerini 8.0.* yap -->
+    <!-- SDK sürümün 8 ise net8.0 yaz ve paket sürümlerini 8.0.* yap -->
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
