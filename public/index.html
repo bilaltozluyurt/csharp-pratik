@@ -109,7 +109,7 @@ footer pre{margin:8px 0 16px}
 <p>Mülakatta sorulan her temel konu için önce kısa bir konu anlatımı, ardından küçük bir "şunu kodla" görevi var. Konuyu oku, kendin yaz, çıktıyı gözle, sonra çözüme bak. Ertesi gün çözüme bakmadan tekrar yaz.</p>
 <div class="meter"><div class="bar"><i id="barFill"></i></div><span class="count" id="countTxt">0 / 0</span></div>
 <div class="actions">
-<button class="primary" id="pickBtn">Bugünün 3 görevini seç</button>
+<button class="primary" id="pickBtn">Sıradaki 3 görev</button>
 <button class="ghost" id="ghBtn">GitHub ayarları</button>
 <button class="ghost" id="accBtn">Hesap</button>
 <button class="ghost" id="resetBtn">İlerlemeyi sıfırla</button>
@@ -2732,7 +2732,11 @@ function render(){
 
 $("chips").innerHTML=[`<button class="chip" data-c="-1" aria-pressed="true">Tümü (${X.length})</button>`].concat(CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false">${c}</button>`)).join("");
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=+b.dataset.c;
-  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));render();});
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));
+  // Filtre seçilince üstteki paneller ve "sıradaki görevler" kapanır, liste görünür hale gelir
+  todayIds=[];renderToday();$("ghPanel").hidden=true;$("accPanel").hidden=true;
+  render();scrollToList();});
+function scrollToList(){const l=$("list"),bar=document.querySelector(".tools");const top=l.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)-12;if(window.scrollY>top||top-window.scrollY>window.innerHeight*0.6)window.scrollTo({top});}
 $("q").value="";
 $("q").addEventListener("input",e=>{query=e.target.value;render();});
 setTimeout(()=>{if($("q").value&&$("q").value.includes("@")){$("q").value="";query="";render();}},800);
@@ -2749,15 +2753,14 @@ function renderToday(){
   const box=$("today");
   if(!todayIds.length){box.classList.remove("on");return;}
   box.classList.add("on");
-  box.innerHTML=`<div class="today-box"><h2>Bugünün görevleri</h2><p>Farklı kategorilerden, henüz yapmadıkların arasından seçildi. Her biri 10–15 dakika.</p></div>`+todayIds.map(i=>card(X[i],i)).join("");
+  box.innerHTML=`<div class="today-box"><h2>Sıradaki görevler</h2><p>Henüz yapmadığın ilk 3 görev, müfredat sırasıyla. Hepsini görmek için yukarıdan bir kategori ya da Tümü seç.</p></div>`+todayIds.map(i=>card(X[i],i)).join("");
 }
 $("pickBtn").addEventListener("click",()=>{
-  const pool=X.map((x,i)=>i).filter(i=>!done.has(i)).sort(()=>Math.random()-.5);
-  const picked=[],used=new Set();
-  for(const i of pool){if(picked.length===3)break;if(!used.has(X[i].c)){picked.push(i);used.add(X[i].c);}}
-  for(const i of pool){if(picked.length===3)break;if(!picked.includes(i))picked.push(i);}
-  todayIds=picked;renderToday();
-  if(!picked.length){$("today").classList.add("on");$("today").innerHTML=`<div class="today-box"><h2>Hepsini bitirdin</h2><p>Şimdi ilerlemeyi sıfırlayıp ikinci tura başla. Bu sefer çözüme hiç bakmadan.</p></div>`;}
+  // Müfredat sırası: kategori sırası, sonra kategori içindeki sıra. Yapılmamış ilk 3 görev.
+  const order=X.map((x,i)=>i).sort((a,b)=>X[a].c-X[b].c||a-b);
+  todayIds=order.filter(i=>!done.has(i)).slice(0,3);renderToday();
+  $("ghPanel").hidden=true;$("accPanel").hidden=true;
+  if(!todayIds.length){$("today").classList.add("on");$("today").innerHTML=`<div class="today-box"><h2>Hepsini bitirdin</h2><p>Şimdi ilerlemeyi sıfırlayıp ikinci tura başla. Bu sefer çözüme hiç bakmadan.</p></div>`;}
   $("today").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 });
 $("resetBtn").addEventListener("click",()=>{$("confirm").style.display="block";});
