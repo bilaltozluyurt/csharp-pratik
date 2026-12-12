@@ -202,7 +202,9 @@ footer pre{margin:8px 0 16px}
 
 <script>
 {
-const CATS=["Değer ve referans","OOP","Async ve thread","Koleksiyonlar","LINQ","Delegate ve generic","Bellek ve kaynak","DI ve SOLID","Exception","İleri C# dili","İleri async","Tasarım kalıpları","ASP.NET Core","EF Core","Test"];
+const CATS=["Değer ve referans","OOP","Async ve thread","Koleksiyonlar","LINQ","Delegate ve generic","Bellek ve kaynak","DI ve SOLID","Exception","İleri C# dili","İleri async","Tasarım kalıpları","ASP.NET Core","EF Core","Test","Temeller"];
+const CAT_ORDER=[15,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+const catRank=c=>CAT_ORDER.indexOf(c);
 const X=[
 {c:0,t:"struct ile class kopyalama farkı",g:"Bir struct ve bir class tanımla (ikisinde de int X olsun). Her birini başka bir değişkene ata, kopyanın X'ini 99 yap ve iki orijinali yazdır.",k:["struct orijinali 1 kalır","class orijinali 99 olur"],m:"struct değer tipidir, atamada kopyalanır; class referans tipidir, atamada aynı nesneyi gösteren ikinci bir referans oluşur.",h:"var s2 = s1; sonra s2.X = 99;",s:`var s1 = new PointS { X = 1 };
 var s2 = s1; s2.X = 99;
@@ -2445,6 +2447,559 @@ public class StationApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal("Test İstasyonu", station!.Name);
     }
 }`}
+,
+{c:15,no:101,t:"C# programının yapısı",a:[
+"Bir C# dosyası iç içe kutulardan oluşur. En dışta `namespace` vardır; kodu gruplayan bir isim alanıdır, klasör gibi düşünebilirsin. Onun içinde `class` vardır; ilgili kodu bir arada tutan yapıdır. Class'ın içinde metotlar, metotların içinde de satır satır çalışan komutlar (statement) bulunur.",
+"Bu repoda her görev aynı kalıptadır: en üstte `namespace Pratik.Gorev101;` satırı, altında `public static class G101_...` ve onun içinde `public static void Run()` metodu. `dotnet run --project solutions -- 101` yazdığında runner bu `Run()` metodunu bulup çalıştırır. Yani senin kodun her zaman `Run()`'ın süslü parantezlerinin arasına yazılır.",
+"Kurallar: her komut `;` ile biter. `{` ile `}` bir bloğun başını ve sonunu gösterir; açılan her parantezin kapanması gerekir. `//` ile başlayan satır açıklamadır (yorum), derleyici onu görmez. C# büyük/küçük harfe duyarlıdır: `Console` ile `console` farklı şeylerdir.",
+"Kendi class, struct veya record'larını `Run()`'ın içine değil, `G101_...` class'ının dışına, dosyanın altına yazarsın. Yardımcı metotlar ise Run'ın yanına, aynı class'ın içine yazılır. `Console.WriteLine(...)` ekrana yazıp alt satıra geçer, `Console.Write(...)` geçmez. `$\"Merhaba {ad}\"` yazımı (string interpolation) değişkenleri metnin içine yerleştirir."],
+g:"Ekrana bir ad, bölüm ve bugün öğrenmek istediğin konuyu üç ayrı satırda yazdır. Sonra aynı bilgileri değişkenlere koyup tek bir Console.WriteLine ve string interpolation ile tek satırda yazdır. Bir satırın sonundaki ; işaretini bilerek silip derleyicinin verdiği hatayı oku, sonra düzelt.",
+k:["Önce üç satır, sonra tek satırlık bir özet görünür","; unutulunca CS1002 (; expected) hatası alınır"],
+m:"C# kodu namespace → class → metot → komut hiyerarşisiyle yazılır. Program bir giriş noktasından başlar (Main metodu ya da top-level statements). Bu repoda giriş noktası runner'dır, o da her görevin Run() metodunu çağırır.",
+h:"Console.WriteLine($\"Ad: {ad}\");",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        // Üç ayrı satır
+        Console.WriteLine("Ad: Ali");
+        Console.WriteLine("Bölüm: Bilgisayar Mühendisliği");
+        Console.WriteLine("Hedef: C# temelleri");
+
+        // Değişkenler ve string interpolation ile tek satır
+        string ad = "Ali";
+        string hedef = "C# temelleri";
+        Console.WriteLine($"{ad} bugün {hedef} çalışıyor.");
+
+        Console.Write("Bu satır ");
+        Console.Write("alt satıra geçmeden devam eder.");
+        Console.WriteLine();
+    }
+}`},
+{c:15,no:102,t:"Değişkenler ve temel tipler",a:[
+"Değişken, bir değeri saklamak için kullanılan isimli bir kutudur. C#'ta her değişkenin bir tipi vardır ve o kutuya sadece o tipte değer konabilir: `int yas = 25;`. Tip bir kez belirlenince değişmez; `yas = \"yirmi\";` yazarsan kod derlenmez.",
+"Temel tipler: `int` (tam sayı, yaklaşık ±2 milyar), `long` (çok büyük tam sayı), `double` (ondalıklı sayı), `decimal` (para gibi kesin ondalık hesaplar için, sonuna m konur: 19.99m), `bool` (true ya da false), `char` (tek karakter, tek tırnakla: 'A'), `string` (metin, çift tırnakla: \"Merhaba\").",
+"`var` ile tipi derleyiciye bıraktırabilirsin: `var sayi = 10;` yazınca sayi yine int olur. var tipsizlik değil, yazımı kısaltmadır. Hiç değişmeyecek değerler için `const` kullanılır: `const double Pi = 3.14159;`.",
+"İsimlendirme: yerel değişkenler camelCase (`toplamFiyat`), class ve metot adları PascalCase (`HesaplaToplam`) yazılır. Türkçe karakter kullanılabilir ama İngilizce karakterlerle yazmak daha güvenli bir alışkanlıktır."],
+g:"Bir ürün için ad (string), adet (int), birim fiyat (decimal), stokta var mı (bool) ve kategori kodu (char) değişkenleri tanımla. Toplam tutarı hesaplayıp hepsini tek bir cümleyle yazdır. Sonra int'in alabileceği en büyük değeri (int.MaxValue) yazdır ve ona 1 ekleyince ne olduğunu gözle. Son olarak 0.1 + 0.2 işlemini double ve decimal ile ayrı ayrı yap.",
+k:["Toplam tutar adet × fiyat olarak doğru çıkar","int.MaxValue + 1 negatif bir sayıya döner (taşma)","double ile 0,30000000000000004, decimal ile 0,3"],
+m:"C# statik tipli bir dildir: her değişkenin tipi derleme zamanında bellidir. Para hesaplarında double yerine decimal kullanırım, çünkü double değerleri ikili tabanda tutar ve 0.1 gibi sayıları tam saklayamaz.",
+h:"decimal toplam = adet * birimFiyat;",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        string urunAdi = "Mercimek";
+        int adet = 12;
+        decimal birimFiyat = 38.50m;
+        bool stoktaVar = true;
+        char kategori = 'K';
+
+        decimal toplam = adet * birimFiyat;
+        Console.WriteLine($"{urunAdi} ({kategori}): {adet} adet x {birimFiyat} TL = {toplam} TL, stokta: {stoktaVar}");
+
+        var mesaj = "var ile tanımlandı";   // tipi string
+        const double Pi = 3.14159;
+        Console.WriteLine($"{mesaj}, Pi = {Pi}");
+
+        int enBuyuk = int.MaxValue;
+        Console.WriteLine($"int.MaxValue = {enBuyuk}");
+        Console.WriteLine($"int.MaxValue + 1 = {enBuyuk + 1}");   // taşma: negatife döner
+
+        Console.WriteLine(0.1 + 0.2);     // double
+        Console.WriteLine(0.1m + 0.2m);   // decimal
+    }
+}`},
+{c:15,no:103,t:"Operatörler ve tip dönüşümü",a:[
+"Aritmetik operatörler `+ - * /` ve `%`'dir (`%` bölümden kalanı verir). Dikkat: iki int'i bölersen sonuç da int olur ve ondalık kısım atılır, `7 / 2` sonucu 3'tür. Ondalıklı sonuç için en az biri ondalıklı olmalıdır: `7 / 2.0` = 3.5. `%` tek/çift kontrolünde çok kullanılır: `sayi % 2 == 0` ise sayı çifttir.",
+"Karşılaştırma operatörleri (`== != < > <= >=`) ve mantıksal operatörler (`&&` ve, `||` veya, `!` değil) bool sonuç üretir. `x++` x'i bir artırır, `x += 5` ise `x = x + 5` yazmanın kısa yoludur.",
+"Tip dönüşümü: küçük tipten büyüğe geçiş otomatiktir (int → long → double). Tersi için açık dönüşüm (cast) gerekir ve veri kaybolabilir: `(int)3.9` sonucu 3'tür, yuvarlama yapmaz. Metni sayıya çevirmek için `int.Parse(\"42\")`, sayıyı metne çevirmek için `.ToString()` kullanılır.",
+"`int.Parse(\"abc\")` hata (exception) fırlatır ve program çöker. Kullanıcıdan ya da dışarıdan gelen metinler için `int.TryParse(metin, out int sayi)` kullanılır: dönüştürebilirse true döner ve sonucu `sayi`'ya yazar, dönüştüremezse false döner ve program çökmez."],
+g:"Bir sayının tek mi çift mi olduğunu, 7/2 ile 7/2.0 farkını ve (int)3.9 sonucunu yazdır. Bir değişken üzerinde ++ ve += kullan. Sonra \"42\", \"3,5\" ve \"abc\" metinlerini int.TryParse ile sayıya çevirmeyi dene ve her biri için başarılı olup olmadığını yazdır.",
+k:["7/2 = 3 ama 7/2.0 = 3,5","(int)3.9 = 3, Math.Round(3.9) = 4","\"abc\" için TryParse false döner, program çökmez"],
+m:"Tam sayı bölmesinde ondalık kısım atılır. Dış girdileri Parse yerine TryParse ile dönüştürürüm; böylece geçersiz girdi bir exception yerine kontrollü bir false olarak ele alınır.",
+h:"if (int.TryParse(metin, out int sayi)) { ... } else { ... }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        int sayi = 17;
+        Console.WriteLine($"{sayi} çift mi? {sayi % 2 == 0}");
+
+        Console.WriteLine($"7 / 2   = {7 / 2}");
+        Console.WriteLine($"7 / 2.0 = {7 / 2.0}");
+        Console.WriteLine($"(int)3.9 = {(int)3.9}");
+        Console.WriteLine($"Math.Round(3.9) = {Math.Round(3.9)}");
+
+        int x = 10;
+        x++;
+        x += 5;
+        Console.WriteLine($"x = {x}");   // 16
+        Console.WriteLine($"x 10'dan büyük ve 20'den küçük mü? {x > 10 && x < 20}");
+
+        string[] girdiler = { "42", "3,5", "abc" };
+        foreach (string metin in girdiler)
+        {
+            if (int.TryParse(metin, out int deger))
+                Console.WriteLine($"'{metin}' -> {deger}");
+            else
+                Console.WriteLine($"'{metin}' bir tam sayı değil");
+        }
+    }
+}`},
+{c:15,no:104,t:"Koşullar: if, else if ve switch",a:[
+"`if` bir koşul doğruysa bir bloğu çalıştırır. `else if` önceki koşul yanlışsa sıradakini dener, `else` ise hiçbiri tutmazsa çalışır. Koşullar yukarıdan aşağı denenir; ilk doğru olanın bloğu çalışır ve diğerleri atlanır, bu yüzden sıra önemlidir.",
+"Koşul her zaman bool olmalıdır: `if (puan >= 50)`. Atama `=` ile karşılaştırma `==` karıştırılmamalıdır. Tek satırlık bloklarda süslü parantez yazmasan da kod çalışır, ama başlangıçta her zaman `{ }` kullanmak hata yapmanı önler.",
+"Bir değişkenin belirli değerlerine göre dallanmak için `switch` daha okunurdur. Modern C#'ta değer döndüren switch expression da vardır: `var gun = no switch { 1 => \"Pazartesi\", 2 => \"Salı\", _ => \"Bilinmiyor\" };`. `_` hiçbir kol tutmadığında çalışan varsayılan koldur.",
+"Üçlü operatör (ternary) kısa bir if/else'tir: `string durum = puan >= 50 ? \"Geçti\" : \"Kaldı\";`."],
+g:"0–100 arası bir puanı harf notuna çeviren bir if/else if zinciri yaz (90+ AA, 80+ BA, 70+ BB, 60+ CB, 50+ CC, altı FF). Negatif ya da 100'den büyük puan için 'Geçersiz puan' yazsın. Sonra haftanın gün numarasını (1–7) gün adına çeviren bir switch expression yaz. Son olarak bir yaşın reşit olup olmadığını üçlü operatörle yazdır.",
+k:["85 → BA, 50 → CC, 49 → FF","105 için 'Geçersiz puan'","3 → Çarşamba, 8 → Bilinmiyor"],
+m:"if/else if zincirinde koşullar sırayla denenir ve ilk doğru olan çalışır; bu yüzden aralıkları büyükten küçüğe yazarım. Sabit değerlere göre dallanmada switch expression daha okunurdur.",
+h:"if (puan >= 90) return \"AA\"; else if (puan >= 80) return \"BA\"; ...",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        int[] puanlar = { 95, 85, 72, 50, 49, 105 };
+        foreach (int puan in puanlar)
+            Console.WriteLine($"{puan} -> {HarfNotu(puan)}");
+
+        for (int no = 1; no <= 8; no++)
+            Console.WriteLine($"{no}: {GunAdi(no)}");
+
+        int yas = 17;
+        string durum = yas >= 18 ? "Reşit" : "Reşit değil";
+        Console.WriteLine(durum);
+    }
+
+    // Metotları T08'de ayrıntılı göreceksin
+    static string HarfNotu(int puan)
+    {
+        if (puan < 0 || puan > 100) return "Geçersiz puan";
+        if (puan >= 90) return "AA";
+        else if (puan >= 80) return "BA";
+        else if (puan >= 70) return "BB";
+        else if (puan >= 60) return "CB";
+        else if (puan >= 50) return "CC";
+        else return "FF";
+    }
+
+    static string GunAdi(int no) => no switch
+    {
+        1 => "Pazartesi",
+        2 => "Salı",
+        3 => "Çarşamba",
+        4 => "Perşembe",
+        5 => "Cuma",
+        6 => "Cumartesi",
+        7 => "Pazar",
+        _ => "Bilinmiyor"
+    };
+}`},
+{c:15,no:105,t:"Döngüler: for, while ve foreach",a:[
+"Döngüler bir işi tekrar tekrar yapmak içindir. `for`, kaç kez döneceğini bildiğin durumlar içindir: `for (int i = 0; i < 5; i++)` üç parçadan oluşur: başlangıç (i = 0), devam koşulu (i < 5) ve her turdan sonra yapılacak iş (i++).",
+"`while` koşul doğru olduğu sürece döner; kaç tur süreceğini bilmediğin durumlar içindir, örneğin bir sayının basamaklarını tek tek ayırmak. `do-while` koşulu sonda kontrol ettiği için en az bir kez çalışır. Koşul hiç yanlış olmazsa sonsuz döngü oluşur; terminalde Ctrl+C ile durdurursun.",
+"`foreach` bir koleksiyonun (dizi, liste, string) her elemanını sırayla verir: `foreach (char harf in \"merhaba\")`. İndekse ihtiyacın yoksa en okunur döngü budur.",
+"`break` döngüyü tamamen bitirir, `continue` ise o turun geri kalanını atlayıp bir sonraki tura geçer. Döngüler iç içe yazılabilir (örneğin çarpım tablosu); dıştaki döngünün her turunda içteki döngü baştan sona çalışır."],
+g:"1) 1'den 10'a kadar çarpım tablosunu iç içe for ile yazdır. 2) Bir sayının basamakları toplamını while ile bul (4721 → 14). 3) 1–50 arasında 7'ye bölünen ilk sayıyı bulunca break ile çık. 4) 1–10 arasındaki tek sayıları continue ile atlayıp sadece çiftleri yazdır. 5) Bir kelimenin harflerini foreach ile alt alta yazdır.",
+k:["Çarpım tablosu 10 satır","4721 → 14","7'ye bölünen ilk sayı 7","Sadece 2 4 6 8 10 yazılır"],
+m:"Tur sayısı belliyse for, bir koşula bağlıysa while, bir koleksiyonu dolaşırken foreach kullanırım. break döngüyü bitirir, continue sadece o turu atlar.",
+h:"while (sayi > 0) { toplam += sayi % 10; sayi /= 10; }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        // 1) Çarpım tablosu
+        for (int i = 1; i <= 10; i++)
+        {
+            for (int j = 1; j <= 10; j++)
+                Console.Write($"{i * j,4}");
+            Console.WriteLine();
+        }
+
+        // 2) Basamaklar toplamı
+        int sayi = 4721, toplam = 0;
+        while (sayi > 0)
+        {
+            toplam += sayi % 10;   // son basamak
+            sayi /= 10;            // son basamağı at
+        }
+        Console.WriteLine($"Basamaklar toplamı: {toplam}");
+
+        // 3) break
+        for (int k = 1; k <= 50; k++)
+        {
+            if (k % 7 == 0)
+            {
+                Console.WriteLine($"7'ye bölünen ilk sayı: {k}");
+                break;
+            }
+        }
+
+        // 4) continue
+        for (int k = 1; k <= 10; k++)
+        {
+            if (k % 2 == 1) continue;
+            Console.Write($"{k} ");
+        }
+        Console.WriteLine();
+
+        // 5) foreach
+        foreach (char harf in "kodla")
+            Console.WriteLine(harf);
+    }
+}`},
+{c:15,no:106,t:"Diziler",a:[
+"Dizi (array), aynı tipteki birden fazla değeri tek bir isim altında, sıralı olarak tutar: `int[] notlar = { 70, 85, 90 };`. Elemanlara indeksle erişilir ve indeks 0'dan başlar: `notlar[0]` ilk eleman, `notlar[notlar.Length - 1]` son elemandır.",
+"Dizinin boyutu oluşturulurken belirlenir ve sonradan değişmez: `int[] sayilar = new int[5];` beş elemanlı ve hepsi 0 olan bir dizi oluşturur. Eleman ekleyip çıkarman gerekiyorsa List<T> kullanılır (T09).",
+"Olmayan bir indekse erişmek (`notlar[3]` gibi) `IndexOutOfRangeException` fırlatır. Döngülerde koşulu `i < dizi.Length` yazarak bunu önlersin; `<=` yazmak klasik bir hatadır.",
+"Algoritma sorularının çoğu dizi üzerinde çalışır: en büyük ya da en küçük elemanı bulmak, toplam ve ortalama almak, ters çevirmek, aramak. Bunlar için hazır metotlar da var (`Array.Sort`, `Array.Reverse`, LINQ'daki `Max()`), ama önce döngüyle kendin yazmayı öğrenmelisin."],
+g:"Bir int dizisinde en büyük ve en küçük elemanı, toplamı ve ortalamayı hazır metot kullanmadan tek döngüyle bul. Diziyi yeni bir dizi oluşturmadan, iki uçtan yer değiştirerek ters çevir. Son olarak dizinin uzunluğunu aşan bir indekse erişip hatayı gör, sonra try/catch ile yakala.",
+k:["En büyük, en küçük, toplam ve ortalama doğru","Dizi yerinde ters çevrilir","IndexOutOfRangeException yakalanır, program çökmez"],
+m:"Dizilerin boyutu sabittir, indeks 0'dan başlar ve indeksle erişim O(1)'dir. Tek geçişte min, max ve toplam bulmak O(n) sürer. Yerinde ters çevirmede iki işaretçi kullanılır.",
+h:"int enBuyuk = dizi[0]; for (int i = 1; i < dizi.Length; i++) { ... }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        int[] dizi = { 42, 7, 19, 88, 3, 56 };
+
+        int enBuyuk = dizi[0], enKucuk = dizi[0], toplam = 0;
+        for (int i = 0; i < dizi.Length; i++)
+        {
+            if (dizi[i] > enBuyuk) enBuyuk = dizi[i];
+            if (dizi[i] < enKucuk) enKucuk = dizi[i];
+            toplam += dizi[i];
+        }
+        double ortalama = (double)toplam / dizi.Length;
+        Console.WriteLine($"En büyük {enBuyuk}, en küçük {enKucuk}, toplam {toplam}, ortalama {ortalama:F2}");
+
+        // Yerinde ters çevirme: iki uçtan ortaya doğru
+        for (int sol = 0, sag = dizi.Length - 1; sol < sag; sol++, sag--)
+        {
+            int gecici = dizi[sol];
+            dizi[sol] = dizi[sag];
+            dizi[sag] = gecici;
+        }
+        Console.WriteLine(string.Join(", ", dizi));
+
+        try
+        {
+            Console.WriteLine(dizi[dizi.Length]);   // son indeks Length - 1'dir
+        }
+        catch (IndexOutOfRangeException e)
+        {
+            Console.WriteLine($"Hata yakalandı: {e.Message}");
+        }
+    }
+}`},
+{c:15,no:107,t:"String işlemleri",a:[
+"string bir karakter dizisidir: `metin.Length` uzunluğu, `metin[0]` ilk karakteri (char) verir. Dizilerde olduğu gibi indeks 0'dan başlar.",
+"Sık kullanılan metotlar: `ToUpper()` ve `ToLower()`, `Trim()` (baştaki ve sondaki boşlukları siler), `Contains(\"x\")`, `StartsWith`, `IndexOf` (bulamazsa -1 döner), `Replace(\"eski\", \"yeni\")`, `Substring(baslangic, uzunluk)`, `Split(' ')` (parçalara ayırıp dizi döndürür) ve `string.Join(\", \", dizi)` (parçaları birleştirir).",
+"string değiştirilemez (immutable): `metin.ToUpper()` metni değiştirmez, büyük harfli yeni bir string döndürür. Sonucu kullanmak için bir değişkene atamalısın: `metin = metin.ToUpper();`. Bu, başlangıçta en sık yapılan hatalardan biridir.",
+"Türkçe metinlerde dikkat: `\"istanbul\".ToUpper()` bilgisayarın dil ayarına göre farklı sonuç verebilir (I/İ sorunu). Dilden bağımsız karşılaştırma için `string.Equals(a, b, StringComparison.OrdinalIgnoreCase)` kullanılır."],
+g:"Bir cümle üzerinde: 1) baştaki ve sondaki boşlukları temizle, 2) kelime sayısını bul, 3) her kelimenin ilk harfini büyük yap, 4) sesli harfleri say, 5) cümleyi ters çevir, 6) bir kelimenin palindrom olup olmadığını kontrol eden bir metot yaz. Ayrıca metin.ToUpper(); yazıp sonucu atamadığında metnin değişmediğini gör.",
+k:["Kelime sayısı doğru","Her kelime büyük harfle başlar","'kayak' palindrom, 'kalem' değil","ToUpper sonucu atanmazsa metin aynı kalır"],
+m:"string immutable'dır, metotları yeni bir string döndürür. Split ve Join ile parçalama-birleştirme, indeksle karakter erişimi ve iki işaretçiyle palindrom kontrolü temel string işlemleridir.",
+h:"string[] kelimeler = cumle.Split(' ', StringSplitOptions.RemoveEmptyEntries);",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        string cumle = "  bugün c# ile string işlemlerini öğreniyorum  ";
+
+        cumle.ToUpper();                 // sonuç atanmadı: cumle değişmedi
+        Console.WriteLine($"[{cumle}]");
+
+        cumle = cumle.Trim();            // sonucu geri atadık
+        string[] kelimeler = cumle.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Console.WriteLine($"Kelime sayısı: {kelimeler.Length}");
+
+        for (int i = 0; i < kelimeler.Length; i++)
+            kelimeler[i] = char.ToUpper(kelimeler[i][0]) + kelimeler[i].Substring(1);
+        Console.WriteLine(string.Join(" ", kelimeler));
+
+        int sesli = 0;
+        foreach (char c in cumle.ToLower())
+            if ("aeıioöuü".Contains(c)) sesli++;
+        Console.WriteLine($"Sesli harf sayısı: {sesli}");
+
+        char[] harfler = cumle.ToCharArray();
+        Array.Reverse(harfler);
+        Console.WriteLine(new string(harfler));
+
+        Console.WriteLine($"kayak palindrom mu? {PalindromMu("kayak")}");
+        Console.WriteLine($"kalem palindrom mu? {PalindromMu("kalem")}");
+    }
+
+    static bool PalindromMu(string kelime)
+    {
+        for (int sol = 0, sag = kelime.Length - 1; sol < sag; sol++, sag--)
+            if (kelime[sol] != kelime[sag]) return false;
+        return true;
+    }
+}`},
+{c:15,no:108,t:"Metotlar",a:[
+"Metot, bir işi yapan ve adıyla çağrılan bir kod bloğudur. Aynı kodu birden fazla yerde yazmak yerine bir metoda koyup çağırırsın. Yapısı: `static int Topla(int a, int b) { return a + b; }`. Burada int dönüş tipi, Topla metodun adı, parantez içindekiler de parametrelerdir.",
+"`void` bir metot değer döndürmez, sadece bir iş yapar (örneğin ekrana yazar). Değer döndüren bir metotta `return` hem sonucu verir hem de metodu orada bitirir. Tek satırlık metotlar ok yazımıyla kısaltılabilir: `static int Kare(int x) => x * x;`.",
+"Parametreler, metoda gönderilen değerlerin kopyasıdır; metot içinde bir int parametreyi değiştirmek, çağıran yerdeki değişkeni etkilemez (ayrıntısı Değer ve referans bölümünde). Parametreye varsayılan değer verilebilir: `static void Selamla(string ad = \"misafir\")`.",
+"Aynı isimde ama farklı parametrelerle birden fazla metot yazılabilir (overload): `Topla(int, int)` ve `Topla(double, double)`. Bu repodaki görevlerde yardımcı metotlarını `Run()`'ın yanına, aynı class'ın içine `static` olarak yazarsın; çünkü Run da static'tir."],
+g:"Şu metotları yaz ve Run içinden çağır: CiftMi(int) → bool, Faktoriyel(int) → long (döngüyle), EnBuyuk(int[]) → int, Selamla(string ad = \"misafir\") → void ve AsalMi(int) → bool. Topla metodunun int ve double için iki ayrı sürümünü (overload) yaz. Son olarak 1–30 arasındaki asal sayıları AsalMi ile listele.",
+k:["Faktoriyel(5) = 120","1–30 arası asallar: 2 3 5 7 11 13 17 19 23 29","Selamla() parametresiz çağrılınca 'Merhaba misafir!' yazar"],
+m:"Metotlar tekrarı önler ve kodu okunur parçalara böler. Her metot tek bir iş yapmalı ve adı ne yaptığını söylemelidir. Overload, aynı işin farklı tipler için sürümlerini aynı isimle sunar.",
+h:"static bool AsalMi(int n) { if (n < 2) return false; for (int d = 2; d * d <= n; d++) ... }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        Console.WriteLine($"10 çift mi? {CiftMi(10)}");
+        Console.WriteLine($"5! = {Faktoriyel(5)}");
+        Console.WriteLine($"En büyük: {EnBuyuk(new[] { 4, 19, 7 })}");
+        Selamla();
+        Selamla("Ayşe");
+        Console.WriteLine(Topla(2, 3));
+        Console.WriteLine(Topla(2.5, 3.1));
+
+        for (int i = 1; i <= 30; i++)
+            if (AsalMi(i)) Console.Write($"{i} ");
+        Console.WriteLine();
+    }
+
+    static bool CiftMi(int sayi) => sayi % 2 == 0;
+
+    static long Faktoriyel(int n)
+    {
+        long sonuc = 1;
+        for (int i = 2; i <= n; i++) sonuc *= i;
+        return sonuc;
+    }
+
+    static int EnBuyuk(int[] dizi)
+    {
+        int max = dizi[0];
+        foreach (int x in dizi)
+            if (x > max) max = x;
+        return max;
+    }
+
+    static void Selamla(string ad = "misafir") => Console.WriteLine($"Merhaba {ad}!");
+
+    static int Topla(int a, int b) => a + b;
+    static double Topla(double a, double b) => a + b;
+
+    static bool AsalMi(int n)
+    {
+        if (n < 2) return false;
+        for (int d = 2; d * d <= n; d++)
+            if (n % d == 0) return false;
+        return true;
+    }
+}`},
+{c:15,no:109,t:"List ve Dictionary temelleri",a:[
+"`List<T>`, boyutu değişebilen bir dizidir. `<T>` yerine tutacağı tipi yazarsın: `List<string> isimler = new();`. `Add` ekler, `Remove` siler, `Count` eleman sayısını verir, `Contains` elemanın olup olmadığına bakar. Elemanlara dizideki gibi `isimler[0]` ile erişilir.",
+"`Dictionary<TKey, TValue>` anahtar-değer çiftleri tutar; isimden numaraya giden bir telefon rehberi gibi düşünebilirsin. `stok[\"un\"] = 25;` ekler ya da günceller, `stok[\"un\"]` değeri okur. Olmayan bir anahtarı okumak hata verir; bu yüzden önce `ContainsKey` ya da `TryGetValue` kullanılır.",
+"foreach ile List'in elemanlarını, Dictionary'nin de anahtar-değer çiftlerini dolaşabilirsin: `foreach (var (anahtar, deger) in stok)`. Ancak foreach devam ederken koleksiyona eleman ekleyip silemezsin; hata alırsın.",
+"Hangisi ne zaman? Sıralı bir listeye ihtiyacın varsa List, bir şeyi anahtarıyla hızlıca bulman gerekiyorsa Dictionary kullanılır. Bu ikisi gerçek projelerde en sık kullanılan koleksiyonlardır."],
+g:"Bir alışveriş listesi (List<string>) oluştur: dört ürün ekle, birini sil, bir ürünün listede olup olmadığını kontrol et, alfabetik sırala ve numaralı yazdır. Sonra bir cümlede her kelimenin kaç kez geçtiğini Dictionary<string, int> ile say ve sonucu yazdır.",
+k:["Liste alfabetik sırada ve numaralı yazılır","Silinen ürün listede yok","Tekrar eden kelimelerin sayısı doğru (ör. bir: 3)"],
+m:"List<T> dinamik boyutlu, sıralı bir koleksiyondur; Dictionary ise anahtarla ortalama O(1) sürede erişim sağlar. Olmayan bir anahtarı okumadan önce TryGetValue veya ContainsKey kullanırım.",
+h:"if (sayac.ContainsKey(kelime)) sayac[kelime]++; else sayac[kelime] = 1;",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        List<string> liste = new() { "süt", "ekmek", "yumurta" };
+        liste.Add("peynir");
+        liste.Remove("ekmek");
+        Console.WriteLine($"Ekmek var mı? {liste.Contains("ekmek")}, toplam {liste.Count} ürün");
+
+        liste.Sort();
+        for (int i = 0; i < liste.Count; i++)
+            Console.WriteLine($"{i + 1}. {liste[i]}");
+
+        string cumle = "bir elma bir armut bir de muz elma";
+        var sayac = new Dictionary<string, int>();
+        foreach (string kelime in cumle.Split(' '))
+        {
+            if (sayac.ContainsKey(kelime)) sayac[kelime]++;
+            else sayac[kelime] = 1;
+        }
+
+        foreach (var (kelime, adet) in sayac)
+            Console.WriteLine($"{kelime}: {adet}");
+    }
+}`},
+{c:15,no:110,t:"Class ve nesne",a:[
+"Class bir kalıptır, nesne (object) ise o kalıptan üretilmiş somut bir örnektir. `Ogrenci` class'ı bir öğrencinin nelere sahip olduğunu (ad, numara, notlar) ve neler yapabildiğini (ortalama hesaplamak) tanımlar. `new Ogrenci(...)` ile istediğin kadar ayrı öğrenci nesnesi üretirsin ve her birinin kendi verisi olur.",
+"Bir class'ın içinde şunlar bulunur: alanlar (field, verinin tutulduğu değişkenler), özellikler (property, `public string Ad { get; set; }` gibi dışarıya kontrollü açılan veriler), constructor (nesne oluşturulurken çalışan ve başlangıç değerlerini veren özel metot; adı class'ın adıyla aynıdır) ve metotlar (nesnenin davranışları).",
+"Erişim belirleyicileri: `public` her yerden erişilebilir, `private` sadece class'ın içinden. Veriyi private tutup dışarıya sadece gereken kısmı açmak (encapsulation) iyi bir alışkanlıktır: `public int Numara { get; private set; }` dışarıdan okunur ama değiştirilemez.",
+"Bu repoda kendi class'larını `G110_...` static class'ının dışına, dosyanın altına yazarsın; `Run()` içinde de `new` ile nesnelerini oluşturup kullanırsın. Static bir class'tan nesne üretilemez; Run'ın bulunduğu class sadece bir giriş kapısıdır, asıl tiplerin onun dışında durur."],
+g:"Bir Ogrenci class'ı yaz: Ad ve Numara property'leri, notları tutan private bir List<int>, bir constructor, NotEkle(int) (0–100 dışını reddetsin), Ortalama() ve BilgiYazdir() metotları olsun. Run içinde iki öğrenci oluştur, notlarını ekle ve bilgilerini yazdır. İki nesnenin verilerinin birbirinden bağımsız olduğunu gör.",
+k:["İki öğrencinin ortalamaları ayrı ayrı doğru","Geçersiz not eklenmez ve uyarı yazılır","Notlar listesine dışarıdan doğrudan erişilemez"],
+m:"Class veriyi ve davranışı bir arada tutan bir kalıptır, nesne ise onun bellekteki örneğidir. Veriyi private tutar, property ve metotlarla kontrollü erişim sağlarım (encapsulation).",
+h:"public Ogrenci(string ad, int numara) { Ad = ad; Numara = numara; }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        var ali = new Ogrenci("Ali", 101);
+        ali.NotEkle(70);
+        ali.NotEkle(90);
+        ali.NotEkle(150);   // reddedilir
+
+        var ayse = new Ogrenci("Ayşe", 102);
+        ayse.NotEkle(100);
+
+        ali.BilgiYazdir();
+        ayse.BilgiYazdir();
+    }
+}
+
+// Kendi tiplerin: static class'ın dışında, dosyanın altında
+public class Ogrenci
+{
+    private readonly List<int> notlar = new();
+
+    public string Ad { get; }
+    public int Numara { get; private set; }
+
+    public Ogrenci(string ad, int numara)
+    {
+        Ad = ad;
+        Numara = numara;
+    }
+
+    public void NotEkle(int not)
+    {
+        if (not < 0 || not > 100)
+        {
+            Console.WriteLine($"{Ad}: {not} geçersiz bir not, eklenmedi.");
+            return;
+        }
+        notlar.Add(not);
+    }
+
+    public double Ortalama() => notlar.Count == 0 ? 0 : notlar.Average();
+
+    public void BilgiYazdir() =>
+        Console.WriteLine($"{Numara} - {Ad}: {notlar.Count} not, ortalama {Ortalama():F1}");
+}`},
+{c:15,no:111,t:"static ve instance üyeler",a:[
+"Instance (örnek) üyeleri her nesneye aittir: her öğrencinin kendi Ad'ı vardır ve ona `ali.Ad` ile erişilir. Static üyeler ise tipin kendisine aittir ve tüm nesneler tarafından paylaşılır. `Math.Sqrt(16)` ya da `Console.WriteLine` çağırırken nesne oluşturmazsın, çünkü bunlar static metotlardır.",
+"Static bir alan, kaç nesne oluşturulursa oluşturulsun tek bir kopyadır. Örneğin `static int Sayac` her constructor çağrısında artırılırsa toplam kaç nesne üretildiğini tutar.",
+"Static bir metot `this`'e, yani bir nesnenin kendi verisine erişemez; çünkü hangi nesnenin verisi olduğu belli değildir. Bu yüzden static bir metodun içinden instance bir alanı doğrudan kullanamazsın. Tersi serbesttir: instance bir metot static üyelere erişebilir.",
+"Bu repodaki `Run()` static'tir, çünkü runner onu bir nesne oluşturmadan, doğrudan class üzerinden çağırır. Run'ın bulunduğu class da static olduğu için içine yazdığın her metot static olmak zorundadır; static olmayan bir metot yazarsan CS0708 hatası alırsın."],
+g:"Bir Urun class'ı yaz: instance Ad ve Fiyat property'leri, oluşturulan ürün sayısını tutan static bir Sayac ve KDV oranını tutan static bir alan olsun. KDV'li fiyatı hesaplayan instance bir metot ve tutarı TL formatında yazan static bir yardımcı metot ekle. Üç ürün oluşturup Sayac'ı yazdır, KDV oranını değiştirip etkisini gör. Son olarak G111_... class'ının içine static olmayan bir metot yazıp CS0708 hatasını oku.",
+k:["Urun.Sayac = 3","KDV oranı değişince tüm ürünlerin KDV'li fiyatı değişir","Static class içinde static olmayan metot CS0708 verir"],
+m:"Static üyeler tipe, instance üyeler nesneye aittir. Static metotlar nesne verisine erişemez; nesneden bağımsız yardımcı işler (Math.Max gibi) için uygundur.",
+h:"public static int Sayac { get; private set; }",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        var defter = new Urun("Defter", 50);
+        var kalem = new Urun("Kalem", 20);
+        var canta = new Urun("Çanta", 400);
+
+        Console.WriteLine($"Oluşturulan ürün: {Urun.Sayac}");
+        Console.WriteLine($"{defter.Ad}: {Urun.TL(defter.KdvliFiyat())}");
+        Console.WriteLine($"{kalem.Ad}: {Urun.TL(kalem.KdvliFiyat())}");
+
+        Urun.KdvOrani = 0.10m;   // static: tüm ürünleri etkiler
+        Console.WriteLine($"{canta.Ad}: {Urun.TL(canta.KdvliFiyat())}");
+    }
+
+    // void StaticDegil() { }   // aç: CS0708, static class içinde instance üye olamaz
+}
+
+public class Urun
+{
+    public static int Sayac { get; private set; }
+    public static decimal KdvOrani = 0.20m;
+
+    public string Ad { get; }
+    public decimal Fiyat { get; }
+
+    public Urun(string ad, decimal fiyat)
+    {
+        Ad = ad;
+        Fiyat = fiyat;
+        Sayac++;
+    }
+
+    public decimal KdvliFiyat() => Fiyat * (1 + KdvOrani);
+
+    public static string TL(decimal tutar) => $"{tutar:N2} TL";
+}`},
+{c:15,no:112,t:"Kalıtım temeli ve ToString",a:[
+"Kalıtım (inheritance), bir class'ın başka bir class'ın özelliklerini ve metotlarını devralmasıdır: `class Kopek : Hayvan`. Kopek, Hayvan'daki her şeye sahip olur ve üstüne kendi özelliklerini ekler. 'Köpek bir hayvandır' cümlesi (is-a ilişkisi) doğru kuruluyorsa kalıtım uygundur.",
+"Alt class'ın constructor'ı, üst class'ın constructor'ını `: base(...)` ile çağırır: `public Kopek(string ad) : base(ad) { }`. Üst class'ta `protected` olarak işaretlenen üyelere alt class erişebilir, dışarısı erişemez.",
+"Üst class'ta `virtual` işaretlenen bir metodu alt class `override` ile yeniden yazabilir. `List<Hayvan>` içinde köpekler ve kediler varken `h.SesCikar()` çağrısı her nesnenin kendi sürümünü çalıştırır. Buna polimorfizm denir; OOP bölümünde daha derinine ineceksin.",
+"Her class gizlice `object`'ten türer. `ToString()` da object'te virtual bir metottur; override edersen `Console.WriteLine(nesne)` yazdığında class adı yerine senin belirlediğin metin çıkar."],
+g:"Hayvan adında bir üst class yaz: Ad property'si, constructor, virtual SesCikar() ve override edilmiş ToString() olsun. Kopek ve Kedi class'larını Hayvan'dan türet ve SesCikar'ı override et; Kopek'e ayrıca kendine ait bir KuyrukSalla() metodu ekle. Hepsini bir List<Hayvan>'a koyup döngüyle seslerini çıkar.",
+k:["Her hayvan kendi sesini çıkarır","Console.WriteLine ile nesne yazdırınca özel ToString metni çıkar","KuyrukSalla sadece Kopek tipindeki değişken üzerinden çağrılabilir"],
+m:"Kalıtım is-a ilişkisini modeller ve ortak kodu üst class'ta toplar. virtual/override ile alt class'lar davranışı özelleştirir; üst tip üzerinden yapılan çağrı nesnenin gerçek tipinin metodunu çalıştırır (polimorfizm).",
+h:"public override string SesCikar() => \"Hav!\";",
+s:`namespace Pratik.Gorev{{N}};
+
+public static class {{CLS}}
+{
+    public static void Run()
+    {
+        var karabas = new Kopek("Karabaş");
+        List<Hayvan> hayvanlar = new() { karabas, new Kedi("Tekir"), new Hayvan("Bilinmeyen") };
+
+        foreach (Hayvan h in hayvanlar)
+            Console.WriteLine($"{h}: {h.SesCikar()}");
+
+        karabas.KuyrukSalla();
+        // hayvanlar[0].KuyrukSalla();   // derlenmez: Hayvan tipinde bu metot yok
+    }
+}
+
+public class Hayvan
+{
+    public string Ad { get; }
+    public Hayvan(string ad) => Ad = ad;
+
+    public virtual string SesCikar() => "...";
+    public override string ToString() => $"{GetType().Name} ({Ad})";
+}
+
+public class Kopek : Hayvan
+{
+    public Kopek(string ad) : base(ad) { }
+    public override string SesCikar() => "Hav!";
+    public void KuyrukSalla() => Console.WriteLine($"{Ad} kuyruğunu sallıyor");
+}
+
+public class Kedi : Hayvan
+{
+    public Kedi(string ad) : base(ad) { }
+    public override string SesCikar() => "Miyav!";
+}`}
 
 ];
 
@@ -2603,13 +3158,16 @@ const A=[
 
 const fmt=s=>esc(s).replace(/`([^`]+)`/g,"<code class=\"ic\">$1</code>");
 const TR={"ç":"c","ğ":"g","ı":"i","ö":"o","ş":"s","ü":"u","Ç":"C","Ğ":"G","İ":"I","Ö":"O","Ş":"S","Ü":"U"};
-const slug=(x,i)=>String(i+1).padStart(2,"0")+"-"+x.t.replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>TR[c]).replace(/<[^>]*>/g," ").split(/[^A-Za-z0-9#]+/).filter(Boolean).slice(0,4).map(w=>w[0].toUpperCase()+w.slice(1)).join("").replace(/#/g,"Sharp");
+const numOf=i=>X[i].no||i+1;
+const dispNo=i=>X[i].no?"T"+String(X[i].no-100).padStart(2,"0"):String(i+1).padStart(2,"0");
+const slug=(x,i)=>String(numOf(i)).padStart(2,"0")+"-"+x.t.replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>TR[c]).replace(/<[^>]*>/g," ").split(/[^A-Za-z0-9#]+/).filter(Boolean).slice(0,4).map(w=>w[0].toUpperCase()+w.slice(1)).join("").replace(/#/g,"Sharp");
 const pascal=s=>s.replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>TR[c]).split(/[^A-Za-z0-9#]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join("").replace(/#/g,"Sharp");
-const catDir=ci=>String(ci+1).padStart(2,"0")+"-"+pascal(CATS[ci]);
+const catDir=ci=>ci===15?"00-Temeller":String(ci+1).padStart(2,"0")+"-"+pascal(CATS[ci]);
+const solText=(x,i)=>x.s.replaceAll("{{N}}",numOf(i)).replaceAll("{{CLS}}",clsName(x,i));
 const clsName=(x,i)=>"G"+slug(x,i).replace("-","_");
 const runnable=x=>x.c!==12&&x.c!==14;
-const repoCmd=(x,i)=>runnable(x)?`dotnet run --project solutions -- ${i+1}`:x.p==="test"?`# Test projesi: kurulum adımları çözümün başındaki yorumda (labs/${slug(x,i)})`:`dotnet new web -o labs/${slug(x,i)}`;
-const skel=i=>{const x=X[i],n=i+1;
+const repoCmd=(x,i)=>runnable(x)?`dotnet run --project solutions -- ${numOf(i)}`:x.p==="test"?`# Test projesi: kurulum adımları çözümün başındaki yorumda (labs/${slug(x,i)})`:`dotnet new web -o labs/${slug(x,i)}`;
+const skel=i=>{const x=X[i],n=numOf(i);
   if(!runnable(x))return `// Görev ${n} · ${x.t}\n// Bu görev web/test projesi gerektirdiği için runner'a dahil değil.\n// Kodunu burada sakla; çalıştırmak için kartın üstündeki komutla labs/ altında ayrı proje aç.\n\n`;
   const isAsync=/\bawait\b/.test(x.s);
   return `// Görev ${n} · ${x.t}\n// Çalıştır: dotnet run --project solutions -- ${n}\n// Ek using'leri namespace satırının üstüne yaz.\n\nnamespace Pratik.Gorev${n};\n\npublic static class ${clsName(x,i)}\n{\n    public static ${isAsync?"async Task":"void"} Run()\n    {\n        \n    }\n}\n\n// Yardımcı tipleri (class, record, interface, enum) buraya, sınıfın dışına yaz.\n`;
@@ -2628,7 +3186,7 @@ let drafts=loadJSON("csharp-pratik-drafts",{});
 let committed=new Set(loadJSON("csharp-pratik-committed",[]));
 let gh=loadJSON("csharp-pratik-gh",{owner:"",repo:"",branch:"main",path:"solutions/{cat}/{cls}.cs",token:""});
 if(!gh.path||gh.path==="solutions/{slug}/Program.cs")gh.path="solutions/{cat}/{cls}.cs";
-const pathFor=i=>(gh.path||"solutions/{cat}/{cls}.cs").replaceAll("{cat}",catDir(X[i].c)).replaceAll("{cls}",clsName(X[i],i)).replaceAll("{slug}",slug(X[i],i)).replaceAll("{n}",String(i+1).padStart(2,"0"));
+const pathFor=i=>(gh.path||"solutions/{cat}/{cls}.cs").replaceAll("{cat}",catDir(X[i].c)).replaceAll("{cls}",clsName(X[i],i)).replaceAll("{slug}",slug(X[i],i)).replaceAll("{n}",String(numOf(i)).padStart(2,"0"));
 const encPath=p=>p.split("/").map(encodeURIComponent).join("/");
 const b64=s=>{const b=new TextEncoder().encode(s);let r="";for(let k=0;k<b.length;k+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(k,k+0x8000));return btoa(r)};
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
@@ -2661,7 +3219,7 @@ async function ghCommit(i,el){
     const p=`/contents/${encPath(pathFor(i))}`;
     const branch=gh.branch||"main";
     const cur=await ghFetch(`${p}?ref=${encodeURIComponent(branch)}`,{allow404:true});
-    const body={message:`${String(i+1).padStart(2,"0")}: ${X[i].t} (çözümüm)`,content:b64(code.endsWith("\n")?code:code+"\n"),branch};
+    const body={message:`${dispNo(i)}: ${X[i].t} (çözümüm)`,content:b64(code.endsWith("\n")?code:code+"\n"),branch};
     if(cur.status===200)body.sha=(await cur.json()).sha;
     const res=await ghFetch(p,{method:"PUT",body:JSON.stringify(body)});
     const j=await res.json();
@@ -2679,7 +3237,7 @@ async function ghCreate(i,el){
     const p=`/contents/${encPath(pathFor(i))}`,branch=gh.branch||"main";
     const cur=await ghFetch(`${p}?ref=${encodeURIComponent(branch)}`,{allow404:true});
     if(cur.status===200){st.textContent=`Dosya zaten var: ${pathFor(i)}. VS Code'da git pull yapıp aç.`;return}
-    await ghFetch(p,{method:"PUT",body:JSON.stringify({message:`${String(i+1).padStart(2,"0")}: ${X[i].t} (şablon)`,content:b64(skel(i)),branch})});
+    await ghFetch(p,{method:"PUT",body:JSON.stringify({message:`${dispNo(i)}: ${X[i].t} (şablon)`,content:b64(skel(i)),branch})});
     st.textContent=`Dosya oluşturuldu: ${pathFor(i)}. VS Code'da git pull yap, dosyayı aç ve Run() içine yaz.`;
   }catch(err){st.textContent=ghError(err)}
 }
@@ -2699,7 +3257,7 @@ async function ghLoad(i,el){
 function openPanel(){const p=$("ghPanel");p.hidden=false;scrollToPanel();}
 function scrollToPanel(){const p=$("ghPanel"),bar=document.querySelector(".tools");window.scrollTo({top:p.getBoundingClientRect().top+window.scrollY-(bar?bar.offsetHeight:0)-12});}
 const card=(x,i)=>`<article class="card${done.has(i)?" done":""}" id="g${i}">
-<div class="head"><span class="num">${String(i+1).padStart(2,"0")}</span><h3>${esc(x.t)}</h3>
+<div class="head"><span class="num">${dispNo(i)}</span><h3>${esc(x.t)}</h3>
 <label class="check"><input type="checkbox" data-i="${i}"${done.has(i)?" checked":""}> Yaptım</label></div>
 <div class="repo"><code>${esc(repoCmd(x,i))}</code><button class="copy" data-r="${i}">Kopyala</button></div>
 <details class="konu" open><summary>Konu anlatımı</summary>${(x.a||A[i]).map(p=>`<p>${fmt(p)}</p>`).join("")}</details>
@@ -2708,16 +3266,16 @@ const card=(x,i)=>`<article class="card${done.has(i)?" done":""}" id="g${i}">
 <div class="iv"><b>Mülakatta:</b> ${esc(x.m)}</div>
 <details><summary>İpucu</summary><p style="margin:6px 0 0"><code>${esc(x.h)}</code></p></details>
 <div class="mine"><div class="lbl">Senin çözümün</div>
-<textarea class="ed" data-ed="${i}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Görev ${i+1} için çözümün" placeholder="Kodunu buraya yaz.">${esc(drafts[i]!=null?drafts[i]:skel(i))}</textarea>
+<textarea class="ed" data-ed="${i}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Görev ${dispNo(i)} için çözümün" placeholder="Kodunu buraya yaz.">${esc(drafts[i]!=null?drafts[i]:skel(i))}</textarea>
 <div class="mine-actions"><button class="btn2 gh-commit" data-g="${i}">Commit et ve çözümü aç</button><button class="btn2 gh-load" data-g="${i}">GitHub'dan yükle</button><button class="btn2 gh-create" data-g="${i}">VS Code'da yazacağım: dosyayı oluştur</button><span class="st" aria-live="polite">${committed.has(i)?"Daha önce commit edildi":""}</span></div>
 <div class="path">${esc(pathFor(i))}</div></div>
-<details class="sol"><summary>Çözüm (önce kendin yaz)</summary><div class="codebox"><button class="copy" data-c="${i}">Kopyala</button><pre><code>${esc(x.s)}</code></pre></div></details>
+<details class="sol"><summary>Çözüm (önce kendin yaz)</summary><div class="codebox"><button class="copy" data-c="${i}">Kopyala</button><pre><code>${esc(solText(x,i))}</code></pre></div></details>
 </article>`;
 
 function render(){
   const q=query.toLowerCase();
   let html="";
-  CATS.forEach((name,ci)=>{
+  CAT_ORDER.forEach(ci=>{const name=CATS[ci];
     if(cat!==-1&&cat!==ci)return;
     const items=X.map((x,i)=>[x,i]).filter(([x,i])=>x.c===ci&&(!hideDone||!done.has(i))&&(!q||(x.t+x.g+x.m+x.s+(x.a||A[i]).join(' ')).toLowerCase().includes(q)));
     if(!items.length)return;
@@ -2730,7 +3288,7 @@ function render(){
   $("barFill").style.width=(n/X.length*100)+"%";
 }
 
-$("chips").innerHTML=[`<button class="chip" data-c="-1" aria-pressed="true">Tümü (${X.length})</button>`].concat(CATS.map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="false">${c}</button>`)).join("");
+$("chips").innerHTML=[`<button class="chip" data-c="-1" aria-pressed="true">Tümü (${X.length})</button>`].concat(CAT_ORDER.map(i=>`<button class="chip" data-c="${i}" aria-pressed="false">${CATS[i]}</button>`)).join("");
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cat=+b.dataset.c;
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));
   // Filtre seçilince üstteki paneller ve "sıradaki görevler" kapanır, liste görünür hale gelir
@@ -2745,7 +3303,7 @@ $("hideDone").addEventListener("change",e=>{hideDone=e.target.checked;render();}
 document.addEventListener("change",e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined)return;
   const n=+i;e.target.checked?done.add(n):done.delete(n);save();render();renderToday();});
 document.addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.r!==undefined?repoCmd(X[+b.dataset.r],+b.dataset.r):X[+b.dataset.c].s);b.textContent="Kopyalandı";}catch(err){b.textContent="Kopyalanamadı";}
+  try{await navigator.clipboard.writeText(b.dataset.r!==undefined?repoCmd(X[+b.dataset.r],+b.dataset.r):solText(X[+b.dataset.c],+b.dataset.c));b.textContent="Kopyalandı";}catch(err){b.textContent="Kopyalanamadı";}
   setTimeout(()=>b.textContent="Kopyala",1500);});
 
 let todayIds=[];
@@ -2757,7 +3315,7 @@ function renderToday(){
 }
 $("pickBtn").addEventListener("click",()=>{
   // Müfredat sırası: kategori sırası, sonra kategori içindeki sıra. Yapılmamış ilk 3 görev.
-  const order=X.map((x,i)=>i).sort((a,b)=>X[a].c-X[b].c||a-b);
+  const order=X.map((x,i)=>i).sort((a,b)=>catRank(X[a].c)-catRank(X[b].c)||a-b);
   todayIds=order.filter(i=>!done.has(i)).slice(0,3);renderToday();
   $("ghPanel").hidden=true;$("accPanel").hidden=true;
   if(!todayIds.length){$("today").classList.add("on");$("today").innerHTML=`<div class="today-box"><h2>Hepsini bitirdin</h2><p>Şimdi ilerlemeyi sıfırlayıp ikinci tura başla. Bu sefer çözüme hiç bakmadan.</p></div>`;}
