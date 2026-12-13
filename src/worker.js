@@ -1,5 +1,5 @@
 // C# Kodlama Pratiği — Cloudflare Worker
-// Oturum (D1) ve statik dosya koruması. Bağımlılık yok.
+// Oturum, ilerleme (D1) ve statik dosya koruması. Bağımlılık yok.
 // Yapı algoritma-antrenmani projesindeki giriş sistemiyle aynıdır.
 
 const OTURUM_CEREZ = 'oturum';
@@ -30,6 +30,15 @@ const SEMA = [
      anahtar TEXT NOT NULL,
      zaman INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS deneme_anahtar ON deneme (anahtar, zaman)`,
+  `CREATE TABLE IF NOT EXISTS ilerleme (
+     gorev_no INTEGER PRIMARY KEY,
+     yapildi INTEGER NOT NULL DEFAULT 0,
+     yapilma_tarihi TEXT,
+     zorlandim INTEGER NOT NULL DEFAULT 0,
+     zorlandim_tarihi TEXT,
+     tekrar_sayisi INTEGER NOT NULL DEFAULT 0,
+     son_tekrar TEXT,
+     guncelleme INTEGER)`,
 ];
 
 let semaHazir = null;
@@ -113,7 +122,10 @@ function sifreKuraliHatasi(s) {
   return null;
 }
 
-// Türkiye saati (UTC+3)
+// Türkiye saati (UTC+3, yaz saati uygulaması yok)
+function bugunTR(simdi = Date.now()) {
+  return new Date(simdi + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
 function saatTR(ms) {
   return new Date(ms + 3 * 60 * 60 * 1000).toISOString().slice(11, 16);
 }
@@ -323,6 +335,79 @@ async function sifreDegistir(env, req, o, ip) {
   return json({ tamam: true }, 200, { 'Set-Cookie': cerez });
 }
 
+// ---------- İlerleme (Yaptım / Zorlandım / Tekrar) ----------
+
+const GOREV_NO = /^\d{1,4}$/;
+
+async function ilerlemeListe(env) {
+  const r = await env.DB.prepare(
+    'SELECT gorev_no, yapildi, yapilma_tarihi, zorlandim, zorlandim_tarihi, tekrar_sayisi, son_tekrar, guncelleme FROM ilerleme'
+  ).all();
+  return r.results;
+}
+async function ilerlemeYanit(env) {
+  return json({ bugun: bugunTR(), ilerleme: await ilerlemeListe(env) });
+}
+
+async function ilerlemeGuncelle(env, req, no) {
+  const g = await govdeOku(req);
+  const bugun = bugunTR();
+  const m = (await env.DB.prepare('SELECT * FROM ilerleme WHERE gorev_no = ?').bind(no).first()) ||
+    { yapildi: 0, yapilma_tarihi: null, zorlandim: 0, zorlandim_tarihi: null, tekrar_sayisi: 0, son_tekrar: null };
+  let { yapildi, yapilma_tarihi, zorlandim, zorlandim_tarihi, tekrar_sayisi, son_tekrar } = m;
+
+  if (typeof g.yapildi === 'boolean') {
+    if (g.yapildi && !yapildi) { yapildi = 1; yapilma_tarihi = bugun; }
+    else if (!g.yapildi) { yapildi = 0; yapilma_tarihi = null; }
+  }
+  if (typeof g.zorlandim === 'boolean') {
+    // Zorlandım yeniden işaretlenirse tekrar döngüsü baştan başlar
+    if (g.zorlandim && !zorlandim) { zorlandim = 1; zorlandim_tarihi = bugun; tekrar_sayisi = 0; son_tekrar = null; }
+    else if (!g.zorlandim) { zorlandim = 0; zorlandim_tarihi = null; tekrar_sayisi = 0; son_tekrar = null; }
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO ilerleme (gorev_no, yapildi, yapilma_tarihi, zorlandim, zorlandim_tarihi, tekrar_sayisi, son_tekrar, guncelleme)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+     ON CONFLICT(gorev_no) DO UPDATE SET yapildi = ?2, yapilma_tarihi = ?3, zorlandim = ?4, zorlandim_tarihi = ?5,
+       tekrar_sayisi = ?6, son_tekrar = ?7, guncelleme = ?8`
+  ).bind(no, yapildi, yapilma_tarihi, zorlandim, zorlandim_tarihi, tekrar_sayisi, son_tekrar, Date.now()).run();
+  return ilerlemeYanit(env);
+}
+
+async function tekrarYapildi(env, no) {
+  const m = await env.DB.prepare('SELECT zorlandim, son_tekrar FROM ilerleme WHERE gorev_no = ?').bind(no).first();
+  if (!m || !m.zorlandim) return hata('Bu görev Zorlandım olarak işaretli değil.', 400);
+  const bugun = bugunTR();
+  if (m.son_tekrar !== bugun) {
+    await env.DB.prepare(
+      'UPDATE ilerleme SET son_tekrar = ?, tekrar_sayisi = tekrar_sayisi + 1, guncelleme = ? WHERE gorev_no = ?'
+    ).bind(bugun, Date.now(), no).run();
+  }
+  return ilerlemeYanit(env);
+}
+
+// Tarayıcıdaki eski "Yaptım" işaretlerini bir kez sunucuya aktarır (sunucu boşsa)
+async function ilerlemeAktar(env, req) {
+  const g = await govdeOku(req, 50_000);
+  const nolar = Array.isArray(g.nolar)
+    ? [...new Set(g.nolar.map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 10000))]
+    : [];
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ilerleme').first();
+  if (n.n > 0) return hata('Sunucuda zaten ilerleme kaydı var; aktarma yapılmadı.', 409);
+  if (!nolar.length) return hata('Aktarılacak görev yok.', 400);
+  const simdi = Date.now();
+  await env.DB.batch(nolar.map((no) =>
+    env.DB.prepare('INSERT INTO ilerleme (gorev_no, yapildi, yapilma_tarihi, guncelleme) VALUES (?, 1, NULL, ?)').bind(no, simdi)
+  ));
+  return ilerlemeYanit(env);
+}
+
+async function ilerlemeSifirla(env) {
+  await env.DB.prepare('DELETE FROM ilerleme').run();
+  return ilerlemeYanit(env);
+}
+
 // ---------- Yönlendirici ----------
 
 async function api(env, req, yol, ip) {
@@ -343,7 +428,16 @@ async function api(env, req, yol, ip) {
   if (yol === '/api/oturum/cikis' && m === 'POST') return cikis(env, o);
   else if (yol === '/api/oturum/sifre' && m === 'POST') return sifreDegistir(env, req, o, ip);
   else if (yol === '/api/oturum/ben' && m === 'GET') yanit = json({ eposta: o.eposta });
-  else yanit = hata('Bulunamadı.', 404);
+  else if (yol === '/api/ilerleme' && m === 'GET') yanit = await ilerlemeYanit(env);
+  else if (yol === '/api/ilerleme/aktar' && m === 'POST') yanit = await ilerlemeAktar(env, req);
+  else if (yol === '/api/ilerleme/sifirla' && m === 'POST') yanit = await ilerlemeSifirla(env);
+  else {
+    const g = yol.match(/^\/api\/ilerleme\/([^/]+)(\/tekrar)?$/);
+    if (g && !GOREV_NO.test(g[1])) yanit = hata('Geçersiz görev numarası.', 400);
+    else if (g && !g[2] && m === 'PUT') yanit = await ilerlemeGuncelle(env, req, +g[1]);
+    else if (g && g[2] && m === 'POST') yanit = await tekrarYapildi(env, +g[1]);
+    else yanit = hata('Bulunamadı.', 404);
+  }
 
   if (o.yeniCerez) yanit.headers.append('Set-Cookie', o.yeniCerez);
   return yanit;
